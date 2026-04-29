@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareOps — Healthcare Compliance Dashboard</title>
+<style>
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #e2e8f0;
+  --teal: #0d9488;
+  --teal-light: #ccfbf1;
+  --teal-dark: #0f766e;
+  --green: #10b981;
+  --green-bg: #d1fae5;
+  --red: #ef4444;
+  --red-bg: #fee2e2;
+  --amber: #f59e0b;
+  --amber-bg: #fef3c7;
+  --text: #1e293b;
+  --text-2: #64748b;
+  --text-3: #94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* Header */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:62px;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+.logo{font-size:20px;font-weight:800;color:var(--teal);display:flex;align-items:center;gap:10px;letter-spacing:-0.3px;}
+.live-badge{background:#d1fae5;color:#065f46;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;display:flex;align-items:center;gap:5px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#10b981;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.header-right{display:flex;align-items:center;gap:16px;}
+.org-name{font-size:13px;color:var(--text-2);font-weight:600;}
+.date-pill{font-size:12px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);padding:5px 13px;border-radius:20px;}
+
+/* Tabs */
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;}
+.tab{padding:15px 22px;font-size:13.5px;font-weight:500;color:var(--text-2);cursor:pointer;border-bottom:2.5px solid transparent;transition:all 0.15s;white-space:nowrap;display:flex;align-items:center;gap:7px;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--teal);border-bottom-color:var(--teal);font-weight:600;}
+.tab-count{background:#fee2e2;color:#991b1b;font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;}
+
+/* Content */
+.content{padding:28px;max-width:1200px;margin:0 auto;}
+.tab-panel{display:none;animation:fadeUp 0.2s ease;}
+.tab-panel.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+
+/* Summary cards */
+.summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 22px;}
+.card .c-label{font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:0.6px;font-weight:600;margin-bottom:8px;}
+.card .c-val{font-size:30px;font-weight:800;line-height:1;}
+.card .c-sub{font-size:12px;color:var(--text-3);margin-top:6px;}
+.card.c-teal .c-val{color:var(--teal);}
+.card.c-green .c-val{color:var(--green);}
+.card.c-red .c-val{color:var(--red);}
+.card.c-amber .c-val{color:var(--amber);}
+
+/* Matrix */
+.matrix-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.matrix-head{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border);}
+.matrix-title{font-size:15px;font-weight:700;}
+.pct-pill{background:var(--teal-light);color:var(--teal-dark);font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;}
+table{width:100%;border-collapse:collapse;}
+th{padding:11px 14px;text-align:center;font-size:11px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:0.5px;background:var(--surface-2);border-bottom:1px solid var(--border);}
+th:first-child{text-align:left;width:160px;}
+td{padding:13px 14px;border-bottom:1px solid var(--border);text-align:center;vertical-align:middle;}
+td:first-child{text-align:left;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#fafcff;}
+.sname{font-size:14px;font-weight:700;}
+.srole{font-size:11px;color:var(--text-3);margin-top:1px;}
+
+/* Status cells */
+.sc{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 11px;border-radius:7px;font-size:12px;font-weight:700;min-width:88px;}
+.sc.done{background:var(--green-bg);color:#065f46;}
+.sc.miss{background:var(--red-bg);color:#991b1b;}
+.sc.late{background:var(--amber-bg);color:#92400e;}
+
+/* Alerts */
+.section-head{font-size:20px;font-weight:800;margin-bottom:5px;}
+.section-sub{font-size:14px;color:var(--text-2);margin-bottom:24px;}
+.alert-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;transition:box-shadow 0.15s;}
+.alert-card:hover{box-shadow:0 4px 12px rgba(0,0,0,0.08);}
+.alert-card.late{border-left:4px solid var(--amber);}
+.alert-card.miss{border-left:4px solid var(--red);}
+.a-left{display:flex;align-items:center;gap:14px;}
+.a-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.a-icon.late{background:var(--amber-bg);}
+.a-icon.miss{background:var(--red-bg);}
+.a-title{font-size:14px;font-weight:700;}
+.a-desc{font-size:12px;color:var(--text-2);margin-top:3px;}
+.a-right{display:flex;align-items:center;gap:10px;}
+.tag{font-size:11px;font-weight:700;padding:3px 11px;border-radius:20px;}
+.tag.late{background:var(--amber-bg);color:#92400e;}
+.tag.miss{background:var(--red-bg);color:#991b1b;}
+.btn{background:var(--teal);color:#fff;border:none;padding:7px 16px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;transition:background 0.15s;}
+.btn:hover{background:var(--teal-dark);}
+
+/* Flow */
+.flow-diagram{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:36px 28px;margin-bottom:22px;}
+.flow-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;}
+.flow-step{display:flex;flex-direction:column;align-items:center;}
+.flow-box{background:var(--teal-light);border:2px solid var(--teal);border-radius:14px;padding:16px 18px;text-align:center;min-width:130px;}
+.f-icon{font-size:26px;margin-bottom:6px;}
+.f-label{font-size:12px;font-weight:800;color:var(--teal-dark);}
+.f-sub{font-size:11px;color:var(--text-2);margin-top:3px;}
+.flow-arrow{font-size:22px;color:var(--teal);padding:0 14px;margin-bottom:20px;}
+.flow-note{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-top:16px;display:flex;gap:16px;flex-wrap:wrap;}
+.fnote{flex:1;min-width:180px;}
+.fnote strong{font-size:12px;color:var(--teal);display:block;margin-bottom:3px;}
+.fnote span{font-size:12px;color:var(--text-2);}
+
+/* Live log */
+.log-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.log-head{padding:14px 20px;border-bottom:1px solid var(--border);font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.log-row{padding:11px 20px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:55px 72px 1fr 130px;gap:14px;align-items:center;font-size:13px;animation:slideIn 0.3s ease;}
+.log-row:last-child{border-bottom:none;}
+@keyframes slideIn{from{opacity:0;background:#f0fdf4;}to{opacity:1;background:transparent;}}
+.l-time{color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums;}
+.l-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;text-align:center;}
+.l-badge.match{background:var(--green-bg);color:#065f46;}
+.l-badge.alert{background:var(--amber-bg);color:#92400e;}
+.l-text{color:var(--text);}
+.l-src{font-size:11px;color:var(--text-3);text-align:right;}
+
+/* Staff cards */
+.staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.scard-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--teal-light);color:var(--teal-dark);font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.scard-name{font-size:14px;font-weight:700;}
+.scard-role{font-size:11px;color:var(--text-2);}
+.srow{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.sl{font-size:12px;color:var(--text-2);}
+.sv{font-size:13px;font-weight:700;}
+.bar-track{background:#e2e8f0;border-radius:4px;height:7px;overflow:hidden;margin-bottom:14px;}
+.bar-fill{height:100%;border-radius:4px;transition:width 1s ease;}
+.bar-fill.hi{background:var(--teal);}
+.bar-fill.mi{background:var(--amber);}
+.bar-fill.lo{background:var(--red);}
+.mini-wrap{margin-top:10px;}
+.mini-label{font-size:10px;color:var(--text-3);margin-bottom:6px;}
+.mini-bars{display:flex;gap:4px;align-items:flex-end;height:32px;}
+.mb{flex:1;border-radius:3px 3px 0 0;}
+.mb.past{background:#e2e8f0;}
+.mb.today-bar{background:var(--teal);}
+.day-row{display:flex;gap:4px;margin-top:3px;}
+.dlabel{flex:1;font-size:9px;color:var(--text-3);text-align:center;}
+
+/* Footer */
+.footer{text-align:center;padding:28px;font-size:12px;color:var(--text-3);border-top:1px solid var(--border);margin-top:20px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <span>🏥</span> CareOps
+    <span class="live-badge"><span class="live-dot"></span> All Systems Live</span>
+  </div>
+  <div class="header-right">
+    <span class="org-name">Sunrise Residential Services</span>
+    <span class="date-pill">📅 April 28, 2026</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('ops',this)">📋 Operations Center</div>
+  <div class="tab" onclick="switchTab('alerts',this)">🔴 Missing &amp; Overdue <span class="tab-count">6</span></div>
+  <div class="tab" onclick="switchTab('flow',this)">⚡ Automation Flow</div>
+  <div class="tab" onclick="switchTab('staff',this)">👥 Staff Accountability</div>
+</div>
+
+<div class="content">
+
+  <!-- TAB 1: Operations Center -->
+  <div class="tab-panel active" id="tab-ops">
+    <div class="summary-row">
+      <div class="card c-teal"><div class="c-label">Overall Completion</div><div class="c-val">80%</div><div class="c-sub">24 of 30 tasks today</div></div>
+      <div class="card c-green"><div class="c-label">Complete</div><div class="c-val">24</div><div class="c-sub">Verified via Jotform</div></div>
+      <div class="card c-red"><div class="c-label">Missing</div><div class="c-val">4</div><div class="c-sub">Not yet submitted</div></div>
+      <div class="card c-amber"><div class="c-label">Overdue</div><div class="c-val">2</div><div class="c-sub">Past deadline window</div></div>
+    </div>
+    <div class="matrix-wrap">
+      <div class="matrix-head">
+        <span class="matrix-title">Daily Compliance Matrix — April 28, 2026</span>
+        <span class="pct-pill">80% Complete</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Staff Member</th>
+            <th>Progress Notes</th>
+            <th>MAR Log</th>
+            <th>Soda Count</th>
+            <th>Monthly Docs</th>
+            <th>Incident Report</th>
+            <th>Receipts</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="sname">Sarah K.</div><div class="srole">Lead DSP</div></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+          </tr>
+          <tr>
+            <td><div class="sname">Marcus T.</div><div class="srole">DSP</div></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc miss">✗ Missing</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc miss">✗ Missing</span></td>
+          </tr>
+          <tr>
+            <td><div class="sname">Priya N.</div><div class="srole">RN</div></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc miss">✗ Missing</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+          </tr>
+          <tr>
+            <td><div class="sname">David R.</div><div class="srole">DSP</div></td>
+            <td><span class="sc late">⚠ Overdue</span></td>
+            <td><span class="sc miss">✗ Missing</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+          </tr>
+          <tr>
+            <td><div class="sname">Lisa M.</div><div class="srole">CNA</div></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc late">⚠ Overdue</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+            <td><span class="sc done">✓ Done</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: Missing & Overdue -->
+  <div class="tab-panel" id="tab-alerts">
+    <div class="section-head">Missing &amp; Overdue — 6 Items Need Attention</div>
+    <div class="section-sub">Leadership view: only what requires follow-up. All other tasks confirmed complete via Jotform automation.</div>
+
+    <div class="alert-card late">
+      <div class="a-left">
+        <div class="a-icon late">⚠️</div>
+        <div><div class="a-title">David R. — Progress Notes</div><div class="a-desc">Due 8:00 AM · 4 hours overdue · Last submitted: Apr 27 · Deadline: Morning shift handoff</div></div>
+      </div>
+      <div class="a-right"><span class="tag late">Overdue</span><button class="btn">Send Reminder</button></div>
+    </div>
+
+    <div class="alert-card late">
+      <div class="a-left">
+        <div class="a-icon late">⚠️</div>
+        <div><div class="a-title">Lisa M. — MAR Log</div><div class="a-desc">Due 9:00 AM · 3 hours overdue · Last submitted: Apr 27 · Medication administration window closed</div></div>
+      </div>
+      <div class="a-right"><span class="tag late">Overdue</span><button class="btn">Send Reminder</button></div>
+    </div>
+
+    <div class="alert-card miss">
+      <div class="a-left">
+        <div class="a-icon miss">📋</div>
+        <div><div class="a-title">Marcus T. — Soda Count</div><div class="a-desc">Due 12:00 PM · Pending · No submission yet today · 2 hours remaining</div></div>
+      </div>
+      <div class="a-right"><span class="tag miss">Missing</span><button class="btn">Send Reminder</button></div>
+    </div>
+
+    <div class="alert-card miss">
+      <div class="a-left">
+        <div class="a-icon miss">💰</div>
+        <div><div class="a-title">Marcus T. — Receipts</div><div class="a-desc">Due end of day · No submission this week · Finance review on Thursday</div></div>
+      </div>
+      <div class="a-right"><span class="tag miss">Missing</span><button class="btn">Send Reminder</button></div>
+    </div>
+
+    <div class="alert-card miss">
+      <div class="a-left">
+        <div class="a-icon miss">📁</div>
+        <div><div class="a-title">Priya N. — Monthly Docs</div><div class="a-desc">Due Apr 30 · 2 days remaining · Not yet uploaded to Google Drive</div></div>
+      </div>
+      <div class="a-right"><span class="tag miss">Missing</span><button class="btn">Send Reminder</button></div>
+    </div>
+
+    <div class="alert-card miss">
+      <div class="a-left">
+        <div class="a-icon miss">📝</div>
+        <div><div class="a-title">David R. — MAR Log</div><div class="a-desc">Due 9:00 AM · Not submitted today · Follow-up from progress note overdue</div></div>
+      </div>
+      <div class="a-right"><span class="tag miss">Missing</span><button class="btn">Send Reminder</button></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Automation Flow -->
+  <div class="tab-panel" id="tab-flow">
+    <div class="section-head">How It Works — Zero Manual Follow-Up</div>
+    <div class="section-sub">When staff submit a Jotform, this automation fires in under 3 seconds. No one checks — the system knows.</div>
+
+    <div class="flow-diagram">
+      <div class="flow-row">
+        <div class="flow-step">
+          <div class="flow-box">
+            <div class="f-icon">📝</div>
+            <div class="f-label">Jotform Submit</div>
+            <div class="f-sub">Staff fills out form</div>
+          </div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box">
+            <div class="f-icon">⚡</div>
+            <div class="f-label">Webhook Fires</div>
+            <div class="f-sub">Instant trigger</div>
+          </div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box">
+            <div class="f-icon">🔀</div>
+            <div class="f-label">Make.com</div>
+            <div class="f-sub">Match staff + date + task</div>
+          </div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box">
+            <div class="f-icon">✅</div>
+            <div class="f-label">ClickUp Updates</div>
+            <div class="f-sub">Task marked complete</div>
+          </div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box">
+            <div class="f-icon">📊</div>
+            <div class="f-label">Dashboard Refreshes</div>
+            <div class="f-sub">Matrix cell goes green</div>
+          </div>
+        </div>
+      </div>
+      <div class="flow-note">
+        <div class="fnote"><strong>⚡ Response Time</strong><span>Under 3 seconds from form submit to ClickUp update</span></div>
+        <div class="fnote"><strong>🔍 Match Logic</strong><span>Staff name + today’s date + task type = exact task lookup</span></div>
+        <div class="fnote"><strong>🔔 Auto-Alert</strong><span>Overdue tasks trigger ClickUp reminder at configurable intervals</span></div>
+        <div class="fnote"><strong>📈 Google Sheets Sync</strong><span>ClickUp status syncs to Sheets for compliance reporting</span></div>
+      </div>
+    </div>
+
+    <div class="log-wrap">
+      <div class="log-head"><div class="live-dot"></div> Live Automation Log</div>
+      <div id="log-container"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Staff Accountability -->
+  <div class="tab-panel" id="tab-staff">
+    <div class="summary-row" style="margin-bottom:24px;">
+      <div class="card c-teal"><div class="c-label">Team Completion</div><div class="c-val">80%</div><div class="c-sub">Today’s average</div></div>
+      <div class="card c-green"><div class="c-label">Perfect Today</div><div class="c-val">1</div><div class="c-sub">Sarah K. — 6/6 tasks</div></div>
+      <div class="card c-amber"><div class="c-label">Needs Attention</div><div class="c-val">2</div><div class="c-sub">Below 70% today</div></div>
+      <div class="card"><div class="c-label">Avg Response Time</div><div class="c-val" style="font-size:22px;color:var(--text);">1h 12m</div><div class="c-sub">Form submission lag</div></div>
+    </div>
+    <div class="staff-grid" id="staff-cards"></div>
+  </div>
+
+</div>
+
+<div class="footer">Built with ClickUp · Make.com · Jotform · Google Sheets — Portfolio Demo — AI Automation Specialist</div>
+
+<script>
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+const logEntries = [
+  {t:'12:01',s:'MATCH',msg:'Sarah K. submitted Progress Notes — ClickUp #4521 marked complete',src:'Jotform → Make.com'},
+  {t:'11:48',s:'MATCH',msg:'Priya N. submitted MAR Log — ClickUp #4518 marked complete',src:'Jotform → Make.com'},
+  {t:'11:32',s:'MATCH',msg:'Lisa M. submitted Progress Notes — ClickUp #4515 marked complete',src:'Jotform → Make.com'},
+  {t:'11:19',s:'MATCH',msg:'Marcus T. submitted Progress Notes — ClickUp #4512 marked complete',src:'Jotform → Make.com'},
+  {t:'10:55',s:'ALERT',msg:'David R. — Progress Notes past 8 AM deadline. Reminder queued in ClickUp.',src:'ClickUp Automation'},
+  {t:'10:44',s:'MATCH',msg:'Sarah K. submitted MAR Log — ClickUp #4508 marked complete',src:'Jotform → Make.com'},
+  {t:'09:30',s:'MATCH',msg:'Priya N. submitted Soda Count — ClickUp #4502 marked complete',src:'Jotform → Make.com'},
+];
+const injected = [
+  {t:'12:09',s:'MATCH',msg:'Marcus T. submitted MAR Log — ClickUp #4525 marked complete',src:'Jotform → Make.com'},
+  {t:'12:17',s:'MATCH',msg:'David R. submitted MAR Log — ClickUp #4526 marked complete',src:'Jotform → Make.com'},
+];
+function renderLog() {
+  const c = document.getElementById('log-container');
+  c.innerHTML = '';
+  logEntries.forEach(e => {
+    const r = document.createElement('div');
+    r.className = 'log-row';
+    r.innerHTML = '<span class="l-time">' + e.t + '</span>' +
+      '<span class="l-badge ' + (e.s==='MATCH'?'match':'alert') + '">' + e.s + '</span>' +
+      '<span class="l-text">' + e.msg + '</span>' +
+      '<span class="l-src">' + e.src + '</span>';
+    c.appendChild(r);
+  });
+}
+renderLog();
+let idx = 0;
+setInterval(() => {
+  if (idx < injected.length) { logEntries.unshift(injected[idx++]); renderLog(); }
+}, 6000);
+
+const staff = [
+  {name:'Sarah K.',role:'Lead DSP',init:'SK',rate:100,streak:14,od:0,bars:[85,90,100,95,100,100,100]},
+  {name:'Marcus T.',role:'DSP',init:'MT',rate:67,streak:0,od:2,bars:[100,80,90,100,60,70,67]},
+  {name:'Priya N.',role:'RN',init:'PN',rate:83,streak:7,od:0,bars:[95,100,85,90,100,95,83]},
+  {name:'David R.',role:'DSP',init:'DR',rate:67,streak:0,od:1,bars:[80,90,75,85,90,70,67]},
+  {name:'Lisa M.',role:'CNA',init:'LM',rate:83,streak:5,od:1,bars:[90,95,85,90,80,90,83]},
+];
+const days = ['M','T','W','T','F','S','T'];
+const grid = document.getElementById('staff-cards');
+staff.forEach(s => {
+  const cls = s.rate >= 90 ? 'hi' : s.rate >= 75 ? 'mi' : 'lo';
+  const el = document.createElement('div');
+  el.className = 'scard';
+  el.innerHTML =
+    '<div class="scard-head"><div class="avatar">' + s.init + '</div><div><div class="scard-name">' + s.name + '</div><div class="scard-role">' + s.role + '</div></div></div>' +
+    '<div class="srow"><span class="sl">Today’s Completion</span><span class="sv">' + s.rate + '%</span></div>' +
+    '<div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + s.rate + '%"></div></div>' +
+    '<div class="srow"><span class="sl">Current Streak</span><span class="sv">' + s.streak + ' days</span></div>' +
+    '<div class="srow"><span class="sl">Overdue Today</span><span class="sv" style="color:' + (s.od>0?'var(--red)':'var(--green)') + '">' + s.od + '</span></div>' +
+    '<div class="mini-wrap"><div class="mini-label">7-Day Trend</div>' +
+    '<div class="mini-bars">' + s.bars.map((h,i)=>'<div class="mb ' + (i===6?'today-bar':'past') + '" style="height:' + h + '%"></div>').join('') + '</div>' +
+    '<div class="day-row">' + days.map(d=>'<span class="dlabel">' + d + '</span>').join('') + '</div>' +
+    '</div>';
+  grid.appendChild(el);
+});
+</script>
+
+</body>
+</html>
